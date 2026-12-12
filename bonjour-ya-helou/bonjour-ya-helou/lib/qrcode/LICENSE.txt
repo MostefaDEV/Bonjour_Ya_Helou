@@ -1,0 +1,4 @@
+QRCode for JavaScript - Copyright (c) 2009 Kazuhiko Arase - MIT license
+(http://www.opensource.org/licenses/mit-license.php)
+Node port taken from the qrcode-terminal package (Apache License 2.0).
+"QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonjour ya helou · Espace gérant</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/logo.png">
+<meta name="theme-color" content="#4a2e1f">
+</head>
+<body>
+
+<div class="login hidden" id="login">
+  <img src="/logo.png" alt="" style="width:110px;height:110px;display:block;margin:0 auto 8px" onerror="this.remove()"><h1>Espace gérant</h1>
+  <p class="muted">Bonjour ya helou</p>
+  <form id="loginForm">
+    <input type="password" id="pw" placeholder="Mot de passe" autocomplete="current-password" required>
+    <button class="btn" style="width:100%;margin-top:10px">Se connecter</button>
+    <p id="loginErr" style="color:#c0392b"></p>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <div class="a-top">
+    <h1 style="display:flex;align-items:center;gap:10px"><img src="/logo.png" alt="" style="width:40px;height:40px" onerror="this.remove()">Bonjour ya helou</h1>
+    <div class="tabs">
+      <button data-tab="orders" class="on">Commandes</button>
+      <button data-tab="menu">Menu</button>
+      <button data-tab="tables">Tables &amp; QR</button>
+      <button data-tab="stats">Aujourd'hui</button>
+    </div>
+    <span class="live" id="live"><i></i><span>Hors ligne</span></span>
+    <button class="btn ghost small" id="soundBtn">🔔 Activer le son</button>
+    <button class="btn ghost small" id="logout">Déconnexion</button>
+  </div>
+  <main class="a">
+    <section id="tab-orders">
+      <div class="calls" id="calls"></div>
+      <div class="board">
+        <div class="col"><h2>Nouvelles <span id="n-new"></span></h2><div id="col-new"></div></div>
+        <div class="col"><h2>En préparation <span id="n-preparing"></span></h2><div id="col-preparing"></div></div>
+        <div class="col"><h2>Prêtes à servir <span id="n-ready"></span></h2><div id="col-ready"></div></div>
+      </div>
+    </section>
+
+    <section id="tab-menu" class="hidden">
+      <p class="muted no-print">Désactivez un article dès qu'il est épuisé : il apparaît « Épuisé » chez les clients et ne peut plus être commandé.</p>
+      <div id="menuTable"></div>
+    </section>
+
+    <section id="tab-tables" class="hidden">
+      <div class="no-print" style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+        <label>Nombre de tables</label>
+        <input type="number" id="tableCount" min="1" max="200" style="width:100px">
+        <button class="btn small" id="saveTables">Enregistrer</button>
+        <button class="btn ghost small" onclick="window.print()">🖨️ Imprimer les QR codes</button>
+      </div>
+      <div class="qr-grid" id="qrGrid"></div>
+    </section>
+
+    <section id="tab-stats" class="hidden">
+      <div class="stats" id="stats"></div>
+      <h3>Les plus commandés aujourd'hui</h3>
+      <div id="top"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fr = o => (o && (o.fr || o.en)) || '';
+let currency = 'DA';
+const money = n => n.toLocaleString('fr-DZ') + ' ' + currency;
+let orders = new Map(), calls = [], menu = null;
+const freshIds = new Set();
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json' }, body: opts.body && JSON.stringify(opts.body) });
+  if (r.status === 401) { showLogin(); throw new Error('auth'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'error');
+  return data;
+}
+
+// ---------- login ----------
+function showLogin() { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  if (r.ok) start(); else $('#loginErr').textContent = r.status === 429 ? 'Trop d\'essais, attendez une minute.' : 'Mot de passe incorrect';
+};
+$('#logout').onclick = async () => { await fetch('/api/admin/logout', { method: 'POST' }); location.reload(); };
+
+// ---------- tabs ----------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('main.a > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + b.dataset.tab));
+  if (b.dataset.tab === 'tables') loadTables();
+  if (b.dataset.tab === 'stats') loadStats();
+  if (b.dataset.tab === 'menu') loadMenu();
+});
+
+// ---------- sound ----------
+let audio = null;
+$('#soundBtn').onclick = () => {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume(); beep();
+  $('#soundBtn').textContent = '🔔 Son activé';
+};
+function beep() {
+  if (!audio) return;
+  [0, 0.25].forEach(d => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(0.3, audio.currentTime + d); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + d + 0.2);
+    o.start(audio.currentTime + d); o.stop(audio.currentTime + d + 0.2);
+  });
+}
+
+// ---------- orders board ----------
+function age(ts) { const m = Math.floor((Date.now() - ts) / 60000); return m < 1 ? 'à l\'instant' : m + ' min'; }
+const NEXT = { new: ['preparing', 'Commencer'], preparing: ['ready', 'Prête ✓'], ready: ['served', 'Servie ✓'] };
+function renderBoard() {
+  for (const st of ['new', 'preparing', 'ready']) {
+    const list = [...orders.values()].filter(o => o.status === st).sort((a, b) => a.createdAt - b.createdAt);
+    $('#n-' + st).textContent = list.length || '';
+    $('#col-' + st).innerHTML = list.map(o => {
+      const mins = (Date.now() - o.createdAt) / 60000;
+      return `<div class="order ${freshIds.has(o.id) ? 'new' : ''}">
+        <div class="head"><span class="tbl">Table ${o.table}</span><span class="muted">n°${o.number}</span>
+          <span class="age ${mins > 15 && st !== 'ready' ? 'late' : ''}">${age(o.createdAt)}</span></div>
+        <ul>${o.items.map(l => `<li><b>${l.qty}×</b> ${esc(fr(l.name))}</li>`).join('')}</ul>
+        ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ''}
+        <div class="muted" style="font-size:14px;margin-bottom:8px">${money(o.total)}</div>
+        <div class="actions">
+          <button class="btn small" data-set="${o.id}:${NEXT[st][0]}">${NEXT[st][1]}</button>
+          ${st === 'new' ? `<button class="btn ghost small" data-set="${o.id}:cancelled">Annuler</button>` : ''}
+        </div></div>`;
+    }).join('') || '<p class="muted">—</p>';
+  }
+  $('#calls').innerHTML = calls.map(c => `<div class="call">${c.kind === 'bill' ? '🧾 Addition' : '🙋 Serveur'} · Table ${c.table}
+    <span class="muted" style="font-weight:400">${age(c.createdAt)}</span><button class="btn small" data-call="${c.id}">OK</button></div>`).join('');
+  const waiting = [...orders.values()].filter(o => o.status === 'new').length + calls.length;
+  document.title = (waiting ? `(${waiting}) ` : '') + 'Bonjour ya helou · Gérant';
+}
+document.addEventListener('click', async e => {
+  const s = e.target.closest('[data-set]');
+  if (s) {
+    const [id, status] = s.dataset.set.split(':');
+    if (status === 'cancelled' && !confirm('Annuler cette commande ?')) return;
+    s.disabled = true;
+    try { const o = await api('/api/admin/orders/' + id, { method: 'PATCH', body: { status } }); orders.set(o.id, o); freshIds.delete(o.id); renderBoard(); }
+    catch { s.disabled = false; }
+  }
+  const c = e.target.closest('[data-call]');
+  if (c) { await api('/api/admin/calls/' + c.dataset.call, { method: 'DELETE' }); calls = calls.filter(x => x.id !== c.dataset.call); renderBoard(); }
+});
+setInterval(renderBoard, 30000);
+
+async function loadOrders() {
+  const d = await api('/api/admin/orders');
+  orders = new Map(d.orders.map(o => [o.id, o])); calls = d.calls; renderBoard();
+}
+
+function connect() {
+  const es = new EventSource('/api/admin/stream');
+  es.onopen = () => { $('#live').classList.add('on'); $('#live span').textContent = 'En direct'; loadOrders().catch(() => {}); };
+  es.onerror = () => { $('#live').classList.remove('on'); $('#live span').textContent = 'Reconnexion…'; };
+  es.addEventListener('order', e => {
+    const o = JSON.parse(e.data);
+    if (!orders.has(o.id)) { freshIds.add(o.id); beep(); setTimeout(() => { freshIds.delete(o.id); }, 8000); }
+    orders.set(o.id, o); renderBoard();
+  });
+  es.addEventListener('call', e => { calls.push(JSON.parse(e.data)); beep(); renderBoard(); });
+  es.addEventListener('callDone', e => { const { id } = JSON.parse(e.data); calls = calls.filter(c => c.id !== id); renderBoard(); });
+}
+
+// ---------- menu ----------
+async function loadMenu() {
+  menu = await fetch('/api/menu').then(r => r.json());
+  currency = menu.shop.currency || 'DA';
+  $('#menuTable').innerHTML = menu.categories.map(c => `
+    <h3>${esc(fr(c.name))}</h3>
+    <table class="menu-t"><tr><th>Article</th><th>Prix (${esc(currency)})</th><th>Disponible</th></tr>
+    ${c.items.map(i => `<tr><td>${esc(fr(i.name))}<div class="muted" style="font-size:13px">${esc(i.name.en || '')}</div></td>
+      <td><input type="number" min="0" step="10" value="${i.price}" data-price="${esc(i.id)}"></td>
+      <td><button class="switch ${i.available ? 'on' : ''}" data-avail="${esc(i.id)}" aria-label="disponible"></button></td></tr>`).join('')}
+    </table>`).join('');
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-avail]');
+  if (!b) return;
+  const on = !b.classList.contains('on');
+  b.classList.toggle('on', on);
+  try { await api('/api/admin/items/' + b.dataset.avail, { method: 'PATCH', body: { available: on } }); }
+  catch { b.classList.toggle('on', !on); alert('Erreur'); }
+});
+document.addEventListener('change', async e => {
+  const inp = e.target.closest('[data-price]');
+  if (!inp) return;
+  try { await api('/api/admin/items/' + inp.dataset.price, { method: 'PATCH', body: { price: Number(inp.value) } }); inp.style.borderColor = '#2f8f5b'; }
+  catch { inp.style.borderColor = '#c0392b'; }
+});
+
+// ---------- tables & QR ----------
+async function loadTables() {
+  const d = await api('/api/admin/tables');
+  $('#tableCount').value = d.tables.length;
+  $('#qrGrid').innerHTML = d.tables.map(t => `<div class="qr-card">
+      <img class="logo" src="/logo.png" alt="" onerror="this.remove()">
+      <div class="s">Scannez pour commander · Scan to order</div>
+      <div class="qr"><img src="/api/admin/qr/${t.table}.svg?v=${esc(t.code)}" width="170" height="170" alt="QR table ${t.table}"></div>
+      <div class="t">Table ${t.table}</div>
+      <div class="s">${esc(location.host)}/t/${esc(t.code)}</div></div>`).join('');
+}
+$('#saveTables').onclick = async () => {
+  try { await api('/api/admin/tables', { method: 'PUT', body: { count: Number($('#tableCount').value) } }); loadTables(); }
+  catch (e) { alert(e.message); }
+};
+
+// ---------- stats ----------
+async function loadStats() {
+  const s = await api('/api/admin/stats');
+  $('#stats').innerHTML = `<div class="stat"><div class="v">${s.orders}</div><div class="l">commandes</div></div>
+    <div class="stat"><div class="v">${money(s.revenue)}</div><div class="l">chiffre d'affaires (via QR)</div></div>`;
+  $('#top').innerHTML = s.top.length ? '<ol>' + s.top.map(t => `<li>${esc(fr(t.name))} — ${t.qty}</li>`).join('') + '</ol>' : '<p class="muted">Pas encore de commandes aujourd\'hui.</p>';
+}
+
+// ---------- start ----------
+async function start() {
+  try { await api('/api/admin/me'); } catch { return; }
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  await loadMenu().catch(() => {});
+  await loadOrders();
+  connect();
+}
+start();
+</script>
+</body>
+</html>

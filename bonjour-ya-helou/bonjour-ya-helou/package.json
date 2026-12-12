@@ -1,0 +1,14 @@
+{
+  "name": "bonjour-ya-helou",
+  "version": "1.0.0",
+  "description": "QR table ordering for Bonjour ya helou (Annaba)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

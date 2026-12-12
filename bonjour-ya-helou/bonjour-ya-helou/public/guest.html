@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bonjour ya helou</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/logo.png">
+<meta name="theme-color" content="#4a2e1f">
+</head>
+<body>
+<header class="g-header has-logo">
+  <div class="lang"><button data-l="fr">FR</button><button data-l="en">EN</button></div>
+  <img id="logo" src="/logo.png" alt="Bonjour ya helou" onerror="this.remove();document.querySelector('.g-header').classList.remove('has-logo')">
+  <h1 id="shopName">Bonjour ya helou</h1>
+  <div class="tagline-en">Good vibes, best memories</div>
+  <div class="muted" id="tagline"></div>
+  <div class="table-tag" id="tableTag"></div>
+</header>
+<nav class="cats" id="cats"></nav>
+<main class="g" id="menu"></main>
+
+<div class="cartbar" id="cartbar">
+  <div class="helpers">
+    <button id="callWaiter"></button>
+    <button id="callBill"></button>
+    <button id="myOrders" class="hidden"></button>
+  </div>
+  <div class="inner"><button class="btn" id="openCart" disabled></button></div>
+</div>
+
+<div class="sheet-bg hidden" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const T = {
+  fr: { table: 'Table', cart: 'Voir ma commande', empty: 'Choisissez vos articles', yourOrder: 'Votre commande', note: 'Une remarque ? (sans sucre, allergie...)',
+        send: 'Envoyer la commande', total: 'Total', close: 'Fermer', sent: 'Commande envoyée !', orderNo: 'Commande n°',
+        s_new: 'Reçue', s_preparing: 'En préparation', s_ready: 'Prête', s_served: 'Servie', s_cancelled: 'Annulée',
+        waiter: '🙋 Appeler le serveur', bill: '🧾 L\'addition', called: 'Le serveur arrive !', billCalled: 'On vous apporte l\'addition.',
+        off: 'Épuisé', unavailable: 'Désolé, un article vient d\'être épuisé. Il a été retiré.', err: 'Erreur, veuillez réessayer.',
+        orders: '📋 Mes commandes', again: 'Commander autre chose', badTable: 'Ce QR code n\'est pas valide. Demandez au serveur.', wait: 'Merci de patienter un instant.' },
+  en: { table: 'Table', cart: 'View my order', empty: 'Choose your items', yourOrder: 'Your order', note: 'Any request? (no sugar, allergy...)',
+        send: 'Send order', total: 'Total', close: 'Close', sent: 'Order sent!', orderNo: 'Order #',
+        s_new: 'Received', s_preparing: 'Preparing', s_ready: 'Ready', s_served: 'Served', s_cancelled: 'Cancelled',
+        waiter: '🙋 Call waiter', bill: '🧾 Ask for the bill', called: 'A waiter is coming!', billCalled: 'Your bill is on its way.',
+        off: 'Sold out', unavailable: 'Sorry, an item just sold out. It was removed.', err: 'Something went wrong, please try again.',
+        orders: '📋 My orders', again: 'Order something else', badTable: 'This QR code is not valid. Please ask a waiter.', wait: 'Please wait a moment.' }
+};
+const code = location.pathname.split('/').pop();
+let lang = 'fr';
+try { lang = localStorage.getItem('bya_lang') || (navigator.language.startsWith('fr') ? 'fr' : 'en'); } catch {}
+let menu = null, table = null;
+const cart = {};               // id -> qty
+let myOrders = [];             // order ids this visit
+try { myOrders = JSON.parse(sessionStorage.getItem('bya_orders_' + code) || '[]'); } catch {}
+const $ = s => document.querySelector(s);
+const money = n => n.toLocaleString('fr-DZ') + ' ' + (menu?.shop?.currency || 'DA');
+const tr = obj => (obj && (obj[lang] || obj.fr || obj.en)) || '';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function items() { return menu.categories.flatMap(c => c.items); }
+function item(id) { return items().find(i => i.id === id); }
+function toast(msg) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); }
+function saveOrders() { try { sessionStorage.setItem('bya_orders_' + code, JSON.stringify(myOrders)); } catch {} }
+
+function render() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  $('#shopName').textContent = menu.shop.name;
+  $('#tagline').textContent = tr(menu.shop.tagline);
+  $('#tableTag').textContent = t.table + ' ' + table;
+  $('#cats').innerHTML = menu.categories.map(c => `<a href="#c-${esc(c.id)}">${esc(tr(c.name))}</a>`).join('');
+  $('#menu').innerHTML = menu.categories.map(c => `
+    <section class="cat"><h2 id="c-${esc(c.id)}">${esc(tr(c.name))}</h2>
+      ${c.items.map(i => `
+        <div class="item ${i.available ? '' : 'off'}">
+          <div class="info">
+            <div class="name">${esc(tr(i.name))}</div>
+            ${tr(i.desc) ? `<div class="desc">${esc(tr(i.desc))}</div>` : ''}
+            <div class="price" data-off="${esc(t.off)}">${money(i.price)}</div>
+          </div>
+          ${i.available ? `<div class="qty">
+            ${cart[i.id] ? `<button data-minus="${esc(i.id)}">−</button><span>${cart[i.id]}</span>` : ''}
+            <button class="add" data-plus="${esc(i.id)}">+</button></div>` : ''}
+        </div>`).join('')}
+    </section>`).join('');
+  const count = Object.values(cart).reduce((a, b) => a + b, 0);
+  const total = Object.entries(cart).reduce((s, [id, q]) => s + item(id).price * q, 0);
+  $('#openCart').disabled = !count;
+  $('#openCart').textContent = count ? `${t.cart} · ${count} · ${money(total)}` : t.empty;
+  $('#callWaiter').textContent = t.waiter;
+  $('#callBill').textContent = t.bill;
+  $('#myOrders').textContent = t.orders;
+  $('#myOrders').classList.toggle('hidden', !myOrders.length);
+}
+
+document.addEventListener('click', e => {
+  const plus = e.target.closest('[data-plus]'), minus = e.target.closest('[data-minus]');
+  if (plus) { const id = plus.dataset.plus; cart[id] = Math.min(20, (cart[id] || 0) + 1); render(); if (!$('#sheetBg').classList.contains('hidden')) openCart(); }
+  if (minus) { const id = minus.dataset.minus; cart[id]--; if (cart[id] <= 0) delete cart[id]; render(); if (!$('#sheetBg').classList.contains('hidden')) openCart(); }
+  const l = e.target.closest('.lang button');
+  if (l) { lang = l.dataset.l; try { localStorage.setItem('bya_lang', lang); } catch {} render(); if (!$('#sheetBg').classList.contains('hidden')) closeSheet(); }
+});
+$('#sheetBg').addEventListener('click', e => { if (e.target.id === 'sheetBg') closeSheet(); });
+function closeSheet() { $('#sheetBg').classList.add('hidden'); clearInterval(pollTimer); }
+
+let noteText = '';
+function openCart() {
+  const t = T[lang];
+  const lines = Object.entries(cart);
+  if (!lines.length) return closeSheet();
+  const total = lines.reduce((s, [id, q]) => s + item(id).price * q, 0);
+  $('#sheet').innerHTML = `<h3>${t.yourOrder} · ${t.table} ${table}</h3>
+    ${lines.map(([id, q]) => `<div class="line"><div>${esc(tr(item(id).name))}<div class="muted" style="font-size:13px">${money(item(id).price)}</div></div>
+      <div class="qty"><button data-minus="${esc(id)}">−</button><span>${q}</span><button class="add" data-plus="${esc(id)}">+</button></div></div>`).join('')}
+    <div class="total"><span>${t.total}</span><span>${money(total)}</span></div>
+    <textarea id="note" rows="2" maxlength="300" placeholder="${esc(t.note)}">${esc(noteText)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" style="flex:1" id="closeBtn">${t.close}</button>
+    <button class="btn" style="flex:2" id="sendBtn">${t.send}</button></div>`;
+  $('#note').oninput = e => noteText = e.target.value;
+  $('#closeBtn').onclick = closeSheet;
+  $('#sendBtn').onclick = sendOrder;
+  $('#sheetBg').classList.remove('hidden');
+}
+$('#openCart').onclick = openCart;
+
+async function sendOrder() {
+  const t = T[lang];
+  $('#sendBtn').disabled = true;
+  try {
+    const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, note: noteText, items: Object.entries(cart).map(([id, qty]) => ({ id, qty })) }) });
+    const data = await r.json();
+    if (r.status === 409) {
+      data.items.forEach(id => { delete cart[id]; const it = item(id); if (it) it.available = false; });
+      toast(t.unavailable); render(); return openCart();
+    }
+    if (r.status === 429) { toast(t.wait); $('#sendBtn').disabled = false; return; }
+    if (!r.ok) throw new Error();
+    for (const k in cart) delete cart[k];
+    noteText = '';
+    myOrders.push(data.id); saveOrders();
+    render(); toast(t.sent); showOrders();
+  } catch { toast(t.err); $('#sendBtn').disabled = false; }
+}
+
+let pollTimer;
+async function showOrders() {
+  const t = T[lang];
+  const steps = ['new', 'preparing', 'ready', 'served'];
+  const list = (await Promise.all(myOrders.map(id => fetch('/api/orders/' + id).then(r => r.ok ? r.json() : null).catch(() => null)))).filter(Boolean).reverse();
+  $('#sheet').innerHTML = `<h3>${t.orders.replace(/^\S+\s/, '')}</h3>` + list.map(o => `
+    <div style="margin-bottom:18px">
+      <div style="font-weight:700">${t.orderNo}${o.number} · ${money(o.total)}</div>
+      <div class="muted" style="font-size:14px">${o.items.map(l => l.qty + '× ' + esc(tr(l.name))).join(', ')}</div>
+      ${o.status === 'cancelled' ? `<p><b>${t.s_cancelled}</b></p>` :
+        `<div class="status-steps">${steps.map((s, i) => `<div class="${i <= steps.indexOf(o.status) ? 'done' : ''}">${t['s_' + s]}</div>`).join('')}</div>`}
+    </div>`).join('') + `<button class="btn" style="width:100%" id="againBtn">${t.again}</button>`;
+  $('#againBtn').onclick = closeSheet;
+  $('#sheetBg').classList.remove('hidden');
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => { if (!$('#sheetBg').classList.contains('hidden')) showOrders(); }, 6000);
+}
+$('#myOrders').onclick = showOrders;
+
+async function call(kind) {
+  const t = T[lang];
+  const r = await fetch('/api/call', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, kind }) }).catch(() => null);
+  if (!r) return toast(t.err);
+  toast(r.status === 429 ? t.wait : (kind === 'bill' ? t.billCalled : t.called));
+}
+$('#callWaiter').onclick = () => call('waiter');
+$('#callBill').onclick = () => call('bill');
+
+// refresh availability every 30s so sold-out items disappear without reload
+async function refreshMenu() {
+  const m = await fetch('/api/menu').then(r => r.json()).catch(() => null);
+  if (m) { menu = m; for (const id in cart) { const it = item(id); if (!it || !it.available) delete cart[id]; } render(); }
+}
+
+(async function init() {
+  const [tr_, m] = await Promise.all([fetch('/api/table/' + code), fetch('/api/menu').then(r => r.json())]);
+  menu = m;
+  if (!tr_.ok) {
+    document.body.innerHTML = `<div class="error-page"><h2>${esc(menu.shop.name)}</h2><p>${T[lang].badTable}</p></div>`;
+    return;
+  }
+  table = (await tr_.json()).table;
+  render();
+  setInterval(refreshMenu, 30000);
+})();
+</script>
+</body>
+</html>

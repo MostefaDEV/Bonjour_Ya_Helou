@@ -1,0 +1,46 @@
+{
+  "shop": {
+    "name": "Bonjour ya helou",
+    "tagline": { "fr": "Bienvenue ! Commandez depuis votre table", "en": "Welcome! Order from your table" },
+    "currency": "DA",
+    "_note": "SAMPLE MENU - replace with the real menu and prices"
+  },
+  "categories": [
+    {
+      "id": "cafes",
+      "name": { "fr": "Cafés", "en": "Coffee" },
+      "items": [
+        { "id": "espresso", "name": { "fr": "Espresso", "en": "Espresso" }, "desc": { "fr": "", "en": "" }, "price": 150, "available": true },
+        { "id": "cappuccino", "name": { "fr": "Cappuccino", "en": "Cappuccino" }, "desc": { "fr": "", "en": "" }, "price": 300, "available": true },
+        { "id": "latte", "name": { "fr": "Café latte", "en": "Caffè latte" }, "desc": { "fr": "", "en": "" }, "price": 350, "available": true },
+        { "id": "pistachio-frappe", "name": { "fr": "Frappuccino pistache", "en": "Pistachio frappuccino" }, "desc": { "fr": "", "en": "" }, "price": 550, "available": true }
+      ]
+    },
+    {
+      "id": "boissons",
+      "name": { "fr": "Boissons fraîches", "en": "Cold drinks" },
+      "items": [
+        { "id": "orange-juice", "name": { "fr": "Jus d'orange pressé", "en": "Fresh orange juice" }, "desc": { "fr": "", "en": "" }, "price": 300, "available": true },
+        { "id": "peach-mocktail", "name": { "fr": "Mocktail pêche", "en": "Peach mocktail" }, "desc": { "fr": "", "en": "" }, "price": 450, "available": true }
+      ]
+    },
+    {
+      "id": "brunch",
+      "name": { "fr": "Brunch", "en": "Brunch" },
+      "items": [
+        { "id": "gourmet-brunch", "name": { "fr": "Brunch gourmand", "en": "Gourmet brunch" }, "desc": { "fr": "Omelette, croissant, pancakes, jus", "en": "Omelette, croissant, pancakes, juice" }, "price": 1500, "available": true },
+        { "id": "omelette", "name": { "fr": "Omelette", "en": "Omelette" }, "desc": { "fr": "", "en": "" }, "price": 400, "available": true }
+      ]
+    },
+    {
+      "id": "douceurs",
+      "name": { "fr": "Douceurs", "en": "Sweets" },
+      "items": [
+        { "id": "waffle", "name": { "fr": "Gaufre", "en": "Waffle" }, "desc": { "fr": "", "en": "" }, "price": 450, "available": true },
+        { "id": "pancakes", "name": { "fr": "Pancakes chocolat", "en": "Chocolate pancakes" }, "desc": { "fr": "", "en": "" }, "price": 500, "available": true },
+        { "id": "cheesecake", "name": { "fr": "Cheesecake", "en": "Cheesecake" }, "desc": { "fr": "", "en": "" }, "price": 450, "available": true },
+        { "id": "brownie", "name": { "fr": "Brownie", "en": "Brownie" }, "desc": { "fr": "", "en": "" }, "price": 350, "available": true }
+      ]
+    }
+  ]
+}
