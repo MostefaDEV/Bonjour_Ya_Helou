@@ -1,45 +1,40 @@
 {
-  "shop": {
-    "name": "Bonjour ya helou",
-    "tagline": { "fr": "Bienvenue ! Commandez depuis votre table", "en": "Welcome! Order from your table" },
-    "currency": "DA",
-    "_note": "SAMPLE MENU - replace with the real menu and prices"
-  },
+  "shop": { "name": "Bonjour ya helou", "_note": "SAMPLE MENU - replace with the real menu from the dashboard (Menu tab)" },
   "categories": [
     {
-      "id": "cafes",
-      "name": { "fr": "Cafés", "en": "Coffee" },
+      "id": "cafes", "station": "bar",
+      "name": { "fr": "Cafés", "en": "Coffee", "ar": "القهوة" },
       "items": [
-        { "id": "espresso", "name": { "fr": "Espresso", "en": "Espresso" }, "desc": { "fr": "", "en": "" }, "price": 150, "available": true },
-        { "id": "cappuccino", "name": { "fr": "Cappuccino", "en": "Cappuccino" }, "desc": { "fr": "", "en": "" }, "price": 300, "available": true },
-        { "id": "latte", "name": { "fr": "Café latte", "en": "Caffè latte" }, "desc": { "fr": "", "en": "" }, "price": 350, "available": true },
-        { "id": "pistachio-frappe", "name": { "fr": "Frappuccino pistache", "en": "Pistachio frappuccino" }, "desc": { "fr": "", "en": "" }, "price": 550, "available": true }
+        { "id": "espresso", "name": { "fr": "Espresso", "en": "Espresso", "ar": "إسبريسو" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 150, "available": true, "photo": "", "tags": ["veg"] },
+        { "id": "cappuccino", "name": { "fr": "Cappuccino", "en": "Cappuccino", "ar": "كابتشينو" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 300, "available": true, "photo": "", "tags": ["best", "veg"] },
+        { "id": "latte", "name": { "fr": "Café latte", "en": "Caffè latte", "ar": "لاتيه" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 350, "available": true, "photo": "", "tags": ["veg"] },
+        { "id": "pistachio-frappe", "name": { "fr": "Frappuccino pistache", "en": "Pistachio frappuccino", "ar": "فرابتشينو بالفستق" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 550, "available": true, "photo": "", "tags": ["new", "nuts"] }
       ]
     },
     {
-      "id": "boissons",
-      "name": { "fr": "Boissons fraîches", "en": "Cold drinks" },
+      "id": "boissons", "station": "bar",
+      "name": { "fr": "Boissons fraîches", "en": "Cold drinks", "ar": "مشروبات باردة" },
       "items": [
-        { "id": "orange-juice", "name": { "fr": "Jus d'orange pressé", "en": "Fresh orange juice" }, "desc": { "fr": "", "en": "" }, "price": 300, "available": true },
-        { "id": "peach-mocktail", "name": { "fr": "Mocktail pêche", "en": "Peach mocktail" }, "desc": { "fr": "", "en": "" }, "price": 450, "available": true }
+        { "id": "orange-juice", "name": { "fr": "Jus d'orange pressé", "en": "Fresh orange juice", "ar": "عصير برتقال طازج" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 300, "available": true, "photo": "", "tags": ["veg"] },
+        { "id": "peach-mocktail", "name": { "fr": "Mocktail pêche", "en": "Peach mocktail", "ar": "موكتيل الخوخ" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 450, "available": true, "photo": "", "tags": ["veg"] }
       ]
     },
     {
-      "id": "brunch",
-      "name": { "fr": "Brunch", "en": "Brunch" },
+      "id": "brunch", "station": "kitchen",
+      "name": { "fr": "Brunch", "en": "Brunch", "ar": "برانش" },
       "items": [
-        { "id": "gourmet-brunch", "name": { "fr": "Brunch gourmand", "en": "Gourmet brunch" }, "desc": { "fr": "Omelette, croissant, pancakes, jus", "en": "Omelette, croissant, pancakes, juice" }, "price": 1500, "available": true },
-        { "id": "omelette", "name": { "fr": "Omelette", "en": "Omelette" }, "desc": { "fr": "", "en": "" }, "price": 400, "available": true }
+        { "id": "gourmet-brunch", "name": { "fr": "Brunch gourmand", "en": "Gourmet brunch", "ar": "برانش فاخر" }, "desc": { "fr": "Omelette, croissant, pancakes, jus", "en": "Omelette, croissant, pancakes, juice", "ar": "أومليت، كرواسون، بان كيك، عصير" }, "price": 1500, "available": true, "photo": "", "tags": ["best"] },
+        { "id": "omelette", "name": { "fr": "Omelette", "en": "Omelette", "ar": "أومليت" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 400, "available": true, "photo": "", "tags": ["veg"] }
       ]
     },
     {
-      "id": "douceurs",
-      "name": { "fr": "Douceurs", "en": "Sweets" },
+      "id": "douceurs", "station": "kitchen",
+      "name": { "fr": "Douceurs", "en": "Sweets", "ar": "حلويات" },
       "items": [
-        { "id": "waffle", "name": { "fr": "Gaufre", "en": "Waffle" }, "desc": { "fr": "", "en": "" }, "price": 450, "available": true },
-        { "id": "pancakes", "name": { "fr": "Pancakes chocolat", "en": "Chocolate pancakes" }, "desc": { "fr": "", "en": "" }, "price": 500, "available": true },
-        { "id": "cheesecake", "name": { "fr": "Cheesecake", "en": "Cheesecake" }, "desc": { "fr": "", "en": "" }, "price": 450, "available": true },
-        { "id": "brownie", "name": { "fr": "Brownie", "en": "Brownie" }, "desc": { "fr": "", "en": "" }, "price": 350, "available": true }
+        { "id": "waffle", "name": { "fr": "Gaufre", "en": "Waffle", "ar": "وافل" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 450, "available": true, "photo": "", "tags": ["best", "veg"] },
+        { "id": "pancakes", "name": { "fr": "Pancakes chocolat", "en": "Chocolate pancakes", "ar": "بان كيك بالشوكولاتة" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 500, "available": true, "photo": "", "tags": ["veg"] },
+        { "id": "cheesecake", "name": { "fr": "Cheesecake", "en": "Cheesecake", "ar": "تشيز كيك" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 450, "available": true, "photo": "", "tags": ["veg"] },
+        { "id": "brownie", "name": { "fr": "Brownie", "en": "Brownie", "ar": "براوني" }, "desc": { "fr": "", "en": "", "ar": "" }, "price": 350, "available": true, "photo": "", "tags": ["veg", "nuts"] }
       ]
     }
   ]

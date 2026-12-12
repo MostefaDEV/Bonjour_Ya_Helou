@@ -1,53 +1,53 @@
-# Bonjour ya helou: QR table ordering
+# QR table ordering platform (multi-café)
 
-Guests scan the QR code on their table, order in French or English, and follow their order's status. The owner sees orders arrive live, with a sound alert, and can mark items sold out.
+Guests scan the QR code on their table, browse the menu with photos in French, English or Arabic, order, follow their order and rate it. Each café gets its own dashboard. You, the developer, manage every café from one place.
 
-No dependencies: plain Node.js 18 or newer. No `npm install` needed.
+It needs no dependencies, only Node.js 18 or newer.
 
-## Run locally
+## Links
 
-```bash
-ADMIN_PASSWORD=yourpassword SECRET=some-long-random-text node server.js
-```
+| URL | Who |
+|---|---|
+| `/t/<code>` | Guests (the printed QR codes point here) |
+| `/admin/<café-id>`, e.g. `/admin/bonjour` | Café owner and staff |
+| `/admin` | Redirects to Bonjour, so old bookmarks keep working |
+| `/super` | You: create and open every café |
 
-- Owner dashboard: http://localhost:3000/admin
-- Guest page: printed QR codes open `/t/<table-code>`; get them from **Tables & QR** in the dashboard
+## Environment variables (Render → Environment)
 
-## Pages
+| Key | Notes |
+|---|---|
+| `SECRET` | Long random text. **Never change it**: the table QR codes are derived from it. |
+| `PUBLIC_URL` | e.g. `https://bonjour-ya-helou-1.onrender.com` (or your own domain). This is the address printed in the QR codes. |
+| `SUPER_ADMIN_PASSWORD` | Your password for `/super`. Keep it different from any café owner's password. |
+| `ADMIN_PASSWORD` | Used **only once**, at the first start, as the password for the Bonjour account `owner`. After that, change passwords in Settings → Staff accounts. |
+| `DATA_DIR` | Where everything is saved. On Render with a disk: `/var/data` |
 
-| URL | Who | What |
-|---|---|---|
-| `/t/<code>` | Guest | Menu (FR/EN), cart, note, send order, track status, call waiter, ask for the bill |
-| `/admin` | Owner | Live order board (New, Preparing, Ready), waiter and bill calls, menu availability and prices, printable QR codes, today's stats |
+## ⚠️ A persistent disk is required
 
-## Environment variables
+Menus, photos, settings, staff accounts, orders and reviews are saved to files. On Render's **free** plan those files are **erased at every restart or deploy**, so the café would lose its menu edits.
 
-| Name | Required | Notes |
-|---|---|---|
-| `ADMIN_PASSWORD` | yes | Owner dashboard password |
-| `SECRET` | yes | Long random text. **Table codes are derived from it. If you change it, every printed QR code stops working.** |
-| `PUBLIC_URL` | recommended | e.g. `https://bonjouryahelou.onrender.com`; the URL printed into the QR codes |
-| `DATA_DIR` | optional | Where menu edits, settings and orders are saved (default `./data`) |
-| `PORT` | auto | Set by the host |
+Use the **Starter** plan and add a **Disk** (Service → Disks → mount path `/var/data`, 1 GB is enough). Then set `DATA_DIR=/var/data`. The free plan also sleeps, which makes the first scan slow.
 
-## Deploy on Render
+## Features
 
-1. Push this folder to a GitHub repo.
-2. On Render, create a **Web Service**: Build command is empty, Start command is `node server.js`.
-3. Add the environment variables above.
-4. Open `/admin`, go to **Tables & QR**, set the number of tables and print.
+**Guests**: photos (tap to enlarge), FR/EN/Arabic with right-to-left layout, tags and filters (vegetarian, new, best seller, nuts…), banner of the day, happy-hour prices, a "serve everything together" option, estimated waiting time, live status, call the waiter or ask for the bill, a private 1–5★ rating, and links to Google reviews and Instagram.
 
-**Use a paid instance for a real client.** The free plan sleeps after inactivity, which makes the first scan slow. Its disk is also wiped on every restart, which resets sold-out switches, price changes and order history back to `seed/`. On a paid plan, add a **Persistent Disk** mounted at `/var/data` and set `DATA_DIR=/var/data`.
+**Café dashboard**
+- *Orders*: Floor view (everything), **Bar screen** and **Kitchen screen**. Each station marks its own part as ready, and the order is "ready to serve" when all parts are done. Includes ticket printing and optional automatic printing.
+- *Tables*: a live colour map (free, order in progress, ready, late, waiter call or bill request) and printable QR codes.
+- *Menu*: a full editor (categories, items, 3 languages, photos, tags, prices, order, bar or kitchen). Staff can only switch items between available and sold out.
+- *Reviews*: private ratings and comments.
+- *Reports*: revenue, orders, average ticket, preparation time, busiest hours, best and worst sellers, over today, 7 or 30 days.
+- *Settings*: name, logo, colours, slogan, languages, tables, Instagram and Google links, banner, happy hour (days, hours, %, categories), and staff accounts (owner or waiter).
+- A connection alarm: a red banner and a sound if the dashboard loses its connection.
 
-## Changing the menu
+**Super admin** (`/super`): create a café (id, name, owner password, optional sample menu), see today's activity and open any café's dashboard.
 
-Edit `seed/menu.json` (categories, then items, each with `fr` and `en` names, a price in DA and `available`). Then delete `data/menu.json`, or the disk copy, so the new seed is loaded. Day-to-day changes like sold out and prices are done from the dashboard.
+## Notes
 
-## Branding
-
-- Put the logo at `public/logo.png`. It appears on the guest page, landing page and QR cards.
-- Colours are at the top of `public/style.css` (`--brand`, `--brand-dark`, `--bg`).
-
-## Credits
-
-QR code generation is in `lib/qrcode`, from Kazuhiko Arase's QRCode for JavaScript (MIT). See `lib/qrcode/LICENSE.txt`.
+- The browser only plays dashboard sounds after a click, so click **🔔 Activer le son** once each time the dashboard is opened.
+- Automatic ticket printing: open the dashboard in Chrome started with `--kiosk-printing`, with a thermal printer set as the default. It then prints with no dialog.
+- Google's rules: every guest who rates sees the Google review link, whatever their rating. Don't change that.
+- The first start migrates the old single-café data into the café `bonjour` and keeps the **same QR codes**.
+- QR code generation: `lib/qrcode` (Kazuhiko Arase, MIT).

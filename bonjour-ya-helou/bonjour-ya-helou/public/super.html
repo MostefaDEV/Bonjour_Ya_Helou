@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super admin · Cafés</title>
+<link rel="stylesheet" href="/style.css">
+<style>:root { --brand: #1f2a44; --accent: #2f7d4f; --bg: #f3f4f7; }</style>
+</head>
+<body>
+<div id="login" class="login hidden">
+  <h2>Super admin</h2><p class="muted">Gestion de tous les cafés</p>
+  <form id="lf"><label>Mot de passe</label><input type="password" id="pw" required>
+  <button class="btn" style="width:100%;margin-top:12px">Se connecter</button><p class="err" id="err"></p></form>
+</div>
+<div id="app" class="hidden">
+  <div class="a-top"><h1>🏪 Mes cafés clients</h1><span class="grow"></span><button class="btn ghost small" id="out">Déconnexion</button></div>
+  <main class="a">
+    <div class="panel"><h3>Ajouter un café</h3>
+      <div class="grid2"><div><label>Identifiant (dans le lien, ex. doza)</label><input id="nId" placeholder="lettres minuscules, chiffres, tirets"></div><div><label>Nom du café</label><input id="nName"></div></div>
+      <div class="grid2"><div><label>Utilisateur du gérant</label><input id="nUser" value="owner"></div><div><label>Mot de passe du gérant (6+)</label><input id="nPw" type="text"></div></div>
+      <label class="row" style="color:var(--ink)"><input type="checkbox" id="nSample" style="width:auto"> Commencer avec le menu d'exemple</label>
+      <button class="btn" id="create" style="margin-top:10px">Créer le café</button>
+    </div>
+    <div class="panel"><h3>Cafés</h3><table class="t" id="list"></table></div>
+  </main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function api(p, body) {
+  const r = await fetch('/api/super' + p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); throw new Error('login'); }
+  if (!r.ok) throw new Error(d.error || 'Erreur');
+  return d;
+}
+$('#lf').onsubmit = async e => { e.preventDefault(); try { await api('/login', { password: $('#pw').value }); start(); } catch (err) { $('#err').textContent = err.message; } };
+$('#out').onclick = async () => { await api('/logout', {}); location.reload(); };
+$('#create').onclick = async () => {
+  try {
+    const d = await api('/shops', { id: $('#nId').value.trim().toLowerCase(), name: $('#nName').value.trim(), ownerUsername: $('#nUser').value.trim(), ownerPassword: $('#nPw').value, sampleMenu: $('#nSample').checked });
+    alert('Café créé ! Lien du gérant : ' + location.origin + '/admin/' + d.id);
+    ['#nId', '#nName', '#nPw'].forEach(s => $(s).value = ''); load();
+  } catch (err) { alert(err.message); }
+};
+async function load() {
+  const { shops } = await api('/shops');
+  $('#list').innerHTML = '<tr><th>Café</th><th>Tables</th><th>Articles</th><th>Commandes aujourd\'hui</th><th>Comptes</th><th></th></tr>' + shops.map(s => `<tr>
+    <td>${s.logo ? `<img src="${esc(s.logo)}" style="width:32px;height:32px;border-radius:50%;vertical-align:middle;margin-inline-end:8px">` : ''}<b>${esc(s.name)}</b><div class="muted" style="font-size:13px">${esc(s.id)}</div></td>
+    <td>${s.tables}</td><td>${s.items}</td><td>${s.ordersToday}</td><td>${s.users.map(u => esc(u.username) + (u.role === 'owner' ? ' (gérant)' : '')).join(', ')}</td>
+    <td><a class="btn small" style="text-decoration:none" href="/admin/${esc(s.id)}">Ouvrir le tableau de bord</a></td></tr>`).join('');
+}
+async function start() { try { await load(); $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); } catch {} }
+start();
+</script>
+</body>
+</html>

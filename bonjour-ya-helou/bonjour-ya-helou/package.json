@@ -1,7 +1,7 @@
 {
   "name": "bonjour-ya-helou",
-  "version": "1.0.0",
-  "description": "QR table ordering for Bonjour ya helou (Annaba)",
+  "version": "2.0.0",
+  "description": "QR table ordering platform for cafés (multi-café)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
